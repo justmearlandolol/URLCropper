@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>URL Shortener</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #000000;
+      --muted: #666666;
+      --border: #000000;
+      --subtle-border: #e5e5e5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    header {
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 0.25rem;
+    }
+
+    form {
+      display: flex;
+      border: 1.5px solid var(--border);
+    }
+
+    input[type="url"] {
+      flex: 1;
+      padding: 0.85rem 1rem;
+      border: none;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input[type="url"]::placeholder {
+      color: #999999;
+    }
+
+    button {
+      padding: 0.85rem 1.25rem;
+      border: none;
+      border-left: 1.5px solid var(--border);
+      background: var(--fg);
+      color: var(--bg);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+      min-height: 1.2rem;
+      color: var(--fg);
+    }
+
+    .result-box {
+      display: none;
+      margin-top: 1.5rem;
+      border: 1.5px solid var(--border);
+      align-items: stretch;
+      justify-content: space-between;
+    }
+
+    .result-box.visible {
+      display: flex;
+    }
+
+    .short-link {
+      flex: 1;
+      padding: 0.85rem 1rem;
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      word-break: break-all;
+      display: flex;
+      align-items: center;
+    }
+
+    .short-link:hover {
+      text-decoration: underline;
+    }
+
+    .copy-btn {
+      background: var(--bg);
+      color: var(--fg);
+      border-left: 1.5px solid var(--border);
+    }
+
+    .copy-btn:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .history {
+      margin-top: 2.5rem;
+      display: none;
+    }
+
+    .history.visible {
+      display: block;
+    }
+
+    .history-header {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--subtle-border);
+      margin-bottom: 0.75rem;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--subtle-border);
+      font-size: 0.82rem;
+    }
+
+    .history-urls {
+      overflow: hidden;
+    }
+
+    .history-short {
+      color: var(--fg);
+      text-decoration: none;
+      font-weight: 600;
+      display: block;
+    }
+
+    .history-short:hover {
+      text-decoration: underline;
+    }
+
+    .history-original {
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+      margin-top: 0.15rem;
+    }
+
+    .history-copy {
+      padding: 0.35rem 0.65rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 0.75rem;
+    }
+
+    .history-copy:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>URL Shortener</h1>
+      <p class="subtitle">Minimalist link compression.</p>
+    </header>
+
+    <form id="shorten-form">
+      <input
+        type="url"
+        id="url-input"
+        placeholder="https://example.com"
+        required
+        autocomplete="off"
+      />
+      <button type="submit" id="submit-btn">Shorten</button>
+    </form>
+
+    <div id="status-msg" class="status" role="alert"></div>
+
+    <div id="result-box" class="result-box">
+      <a id="short-link" class="short-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+      <button type="button" id="copy-btn" class="copy-btn">Copy</button>
+    </div>
+
+    <section id="history-section" class="history">
+      <div class="history-header">Session History</div>
+      <ul id="history-list" class="history-list"></ul>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("shorten-form");
+    const urlInput = document.getElementById("url-input");
+    const submitBtn = document.getElementById("submit-btn");
+    const statusMsg = document.getElementById("status-msg");
+    const resultBox = document.getElementById("result-box");
+    const shortLinkEl = document.getElementById("short-link");
+    const copyBtn = document.getElementById("copy-btn");
+    const historySection = document.getElementById("history-section");
+    const historyList = document.getElementById("history-list");
+
+    const recentLinks = [];
+
+    function showError(message) {
+      statusMsg.textContent = `Error: ${message}`;
+      resultBox.classList.remove("visible");
+    }
+
+    function clearStatus() {
+      statusMsg.textContent = "";
+    }
+
+    function renderHistory() {
+      if (recentLinks.length === 0) return;
+      historySection.classList.add("visible");
+      historyList.innerHTML = "";
+
+      recentLinks.forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "history-item";
+        li.innerHTML = `
+          <div class="history-urls">
+            <a class="history-short" href="${item.shortUrl}" target="_blank" rel="noopener noreferrer">${item.shortUrl}</a>
+            <span class="history-original">${item.originalUrl}</span>
+          </div>
+          <button type="button" class="history-copy" data-url="${item.shortUrl}">Copy</button>
+        `;
+        historyList.appendChild(li);
+      });
+    }
+
+    async function copyToClipboard(text, buttonEl) {
+      try {
+        await navigator.clipboard.writeText(text);
+        const originalText = buttonEl.textContent;
+        buttonEl.textContent = "Copied";
+        setTimeout(() => {
+          buttonEl.textContent = originalText;
+        }, 1500);
+      } catch {
+        showError("Unable to copy to clipboard.");
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearStatus();
+
+      const originalUrl = urlInput.value.trim();
+      if (!originalUrl) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "...";
+
+      try {
+        const response = await fetch("/api/shorten", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: originalUrl }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Failed to shorten URL.");
+        }
+
+        const shortUrl = data.shortUrl || `${window.location.origin}/${data.shortCode}`;
+
+        shortLinkEl.href = shortUrl;
+        shortLinkEl.textContent = shortUrl;
+        resultBox.classList.add("visible");
+
+        recentLinks.unshift({ shortUrl, originalUrl });
+        if (recentLinks.length > 5) recentLinks.pop();
+        renderHistory();
+
+        urlInput.value = "";
+      } catch (err) {
+        showError(err.message || "Network error. Check if server is running.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Shorten";
+      }
+    });
+
+    copyBtn.addEventListener("click", () => {
+      copyToClipboard(shortLinkEl.textContent, copyBtn);
+    });
+
+    historyList.addEventListener("click", (e) => {
+      if (e.target.matches("button[data-url]")) {
+        copyToClipboard(e.target.getAttribute("data-url"), e.target);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+
+# Package files
+package-lock.json
+package.json
+
+# TypeScript configuration
+tsconfig.js
+tsconfig.json
